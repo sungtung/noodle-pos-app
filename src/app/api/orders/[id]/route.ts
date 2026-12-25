@@ -1,0 +1,45 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { readDb, writeDb } from '@/lib/db';
+
+export async function PATCH(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await context.params;
+    const body = await req.json();
+    const db = await readDb();
+
+    const order = db.activeOrders.find((o) => o.id === id);
+    if (!order) {
+      return NextResponse.json({ success: false, message: 'Order not found' }, { status: 404 });
+    }
+
+    if (body.status === 'served' || body.status === 'pending' || body.status === 'cancelled') {
+      order.status = body.status;
+    }
+
+    await writeDb(db);
+    return NextResponse.json({ success: true, order });
+  } catch (err) {
+    return NextResponse.json({ success: false, error: String(err) }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await context.params;
+    const db = await readDb();
+    const before = db.activeOrders.length;
+    db.activeOrders = db.activeOrders.filter((o) => o.id !== id);
+    if (db.activeOrders.length !== before) {
+      await writeDb(db);
+    }
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    return NextResponse.json({ success: false, error: String(err) }, { status: 500 });
+  }
+}
