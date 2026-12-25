@@ -106,6 +106,36 @@ export default function HomePage() {
     setTimeout(() => setToast(''), 3500);
   };
 
+  const handleSaveQr = async () => {
+    if (!qrDataUrl) return;
+    try {
+      const res = await fetch(qrDataUrl);
+      const blob = await res.blob();
+      const fileName = `promptpay-bill-${billTotal}.png`;
+      const file = new File([blob], fileName, { type: 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `PromptPay QR ฿${billTotal}`,
+        });
+        return;
+      }
+
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      showToastMsg('กำลังดาวน์โหลดรูป QR (หรือแตะค้างที่รูปเพื่อบันทึก)');
+    } catch {
+      showToastMsg('กรุณาแตะค้างที่รูป QR ด้านบน แล้วเลือก "บันทึกรูปภาพ"');
+    }
+  };
+
   const handleAddToCart = (orderItem: OrderItem) => {
     setCart((prev) => [...prev, orderItem]);
     setCustomizingItem(null);
@@ -443,13 +473,13 @@ export default function HomePage() {
                         <p className="text-lg font-bold text-[#EA580C]">฿{billTotal}</p>
                       </div>
                       <div className="grid grid-cols-2 gap-2 pt-1">
-                        <a
-                          href={qrDataUrl}
-                          download={`promptpay-bill-${billTotal}.png`}
-                          className="bg-[#7C2D12] hover:bg-[#5C1F0C] text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5"
+                        <button
+                          type="button"
+                          onClick={handleSaveQr}
+                          className="bg-[#7C2D12] hover:bg-[#5C1F0C] text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5" /> บันทึกรูป QR
-                        </a>
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
