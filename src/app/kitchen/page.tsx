@@ -5,6 +5,7 @@ import { Check, Volume2, VolumeX, Clock, CheckCircle2, Trash2 } from 'lucide-rea
 import PinGate from '@/components/PinGate';
 import MobileNav from '@/components/MobileNav';
 import { Order, StaffMember } from '@/lib/types';
+import { alertNewOrder, speakThaiLoud, unlockAudio } from '@/lib/sound-alert';
 
 function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () => void }) {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -15,16 +16,8 @@ function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
 
   const speakThai = useCallback(
     (text: string) => {
-      if (!soundOn || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'th-TH';
-        utter.rate = 1.0;
-        window.speechSynthesis.speak(utter);
-      } catch {
-        // ignore
-      }
+      if (!soundOn) return;
+      speakThaiLoud(text);
     },
     [soundOn]
   );
@@ -37,14 +30,14 @@ function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
       setOrders(list);
 
       const currentPending = list.filter((o) => o.status === 'pending');
-      if (!firstLoad.current) {
+      if (!firstLoad.current && soundOn) {
         const newOrders = currentPending.filter((o) => !prevPendingIds.current.has(o.id));
         if (newOrders.length > 0) {
           const latest = newOrders[newOrders.length - 1];
           const tableLabel = String(latest.table).startsWith('กลับบ้าน')
             ? latest.table
             : `โต๊ะ ${latest.table}`;
-          speakThai(`มีออเดอร์ใหม่ คิวที่ ${latest.queue_number} ${tableLabel}`);
+          alertNewOrder(latest.queue_number, tableLabel);
         }
       }
       prevPendingIds.current = new Set(currentPending.map((o) => o.id));
@@ -52,7 +45,7 @@ function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
     } catch {
       // ignore
     }
-  }, [speakThai]);
+  }, [soundOn]);
 
   useEffect(() => {
     const init = setTimeout(() => { void fetchOrders(); }, 0);
@@ -120,7 +113,10 @@ function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
           </div>
 
           <button
-            onClick={() => setSoundOn((s) => !s)}
+            onClick={() => {
+              unlockAudio();
+              setSoundOn((s) => !s);
+            }}
             className={`px-3 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer ${
               soundOn
                 ? 'bg-orange-50 border-orange-200 text-[#7C2D12]'

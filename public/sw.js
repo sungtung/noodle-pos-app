@@ -29,7 +29,10 @@ self.addEventListener('push', (event) => {
       body: data.body,
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      vibrate: [200, 100, 200],
+      vibrate: [300, 100, 300, 100, 300],
+      renotify: true,
+      requireInteraction: true,
+      tag: 'noodle-pos-order',
       data: { url: data.url || '/pos' },
     })
   );

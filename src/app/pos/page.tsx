@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import QRCode from 'qrcode';
 import {
   Bell,
@@ -13,12 +13,14 @@ import {
   X,
   CheckCircle2,
   Trash2,
+  Volume2,
 } from 'lucide-react';
 import PinGate from '@/components/PinGate';
 import MobileNav from '@/components/MobileNav';
 import NoodleCustomizeModal from '@/components/NoodleCustomizeModal';
 import { Category, MenuItem, Order, OrderItem, ShopInfo, StaffMember } from '@/lib/types';
 import { buildPromptPayPayload } from '@/lib/promptpay';
+import { alertNewOrder, playOrderChime, speakThaiLoud, unlockAudio } from '@/lib/sound-alert';
 
 interface TableStatus {
   table: string;
@@ -46,8 +48,11 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
   const [showMove, setShowMove] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [pushEnabled, setPushEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState(false);
+  const prevPendingIds = useRef<Set<string>>(new Set());
+  const firstLoad = useRef(true);
 
   const fetchPos = useCallback(async () => {
     try {
@@ -57,11 +62,26 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
       setTables(data.tables || []);
       setCategories(data.categories || []);
       setItems(data.items || []);
-      setActiveOrders(data.activeOrders || []);
+      const orders: Order[] = data.activeOrders || [];
+      setActiveOrders(orders);
+
+      const pending = orders.filter((o) => o.status === 'pending');
+      if (!firstLoad.current && soundEnabled) {
+        const newOrders = pending.filter((o) => !prevPendingIds.current.has(o.id));
+        if (newOrders.length > 0) {
+          const latest = newOrders[newOrders.length - 1];
+          const tableLabel = String(latest.table).startsWith('กลับบ้าน')
+            ? String(latest.table)
+            : `โต๊ะ ${latest.table}`;
+          alertNewOrder(latest.queue_number, tableLabel);
+        }
+      }
+      prevPendingIds.current = new Set(pending.map((o) => o.id));
+      firstLoad.current = false;
     } catch {
       // ignore
     }
-  }, []);
+  }, [soundEnabled]);
 
   useEffect(() => {
     const init = setTimeout(() => { void fetchPos(); }, 0);
@@ -271,15 +291,27 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
             <span>สั่งกลับบ้าน</span>
           </button>
           <button
-            onClick={enablePush}
+            onClick={() => {
+              unlockAudio();
+              playOrderChime();
+              speakThaiLoud('ทดสอบเสียงแจ้งเตือนออเดอร์');
+              if (!pushEnabled) void enablePush();
+              else setSoundEnabled((s) => !s);
+            }}
             className={`p-3.5 rounded-2xl border font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer transition ${
               pushEnabled
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
                 : 'bg-white border-stone-200 text-stone-700 hover:bg-orange-50'
             }`}
           >
-            <Bell className="w-4 h-4" />
-            <span>{pushEnabled ? 'แจ้งเตือนเปิดแล้ว' : 'เปิดแจ้งเตือนมือถือ'}</span>
+            {pushEnabled ? <Volume2 className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
+            <span>
+              {pushEnabled
+                ? soundEnabled
+                  ? 'แจ้งเตือน + เสียงเปิดแล้ว'
+                  : 'ปิดเสียงชั่วคราว'
+                : 'เปิดแจ้งเตือนมือถือ'}
+            </span>
           </button>
         </div>
 
