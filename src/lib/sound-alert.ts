@@ -65,20 +65,31 @@ function pickFemaleThaiVoice(): SpeechSynthesisVoice | null {
   return preferred || thaiVoices[0];
 }
 
+let currentAudio: HTMLAudioElement | null = null;
+
 export function speakThaiLoud(text: string) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  if (typeof window === 'undefined') return;
   try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'th-TH';
-    const voice = pickFemaleThaiVoice();
-    if (voice) {
-      utter.voice = voice;
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio = null;
     }
-    utter.volume = 1.0;
-    utter.rate = 1.05;
-    utter.pitch = 1.15;
-    window.speechSynthesis.speak(utter);
+    const audio = new Audio(`/api/tts?text=${encodeURIComponent(text)}`);
+    audio.volume = 1.0;
+    currentAudio = audio;
+    audio.play().catch(() => {
+      // Fallback to browser speechSynthesis if audio playback fails
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'th-TH';
+      const voice = pickFemaleThaiVoice();
+      if (voice) utter.voice = voice;
+      utter.volume = 1.0;
+      utter.rate = 1.05;
+      utter.pitch = 1.25;
+      window.speechSynthesis.speak(utter);
+    });
   } catch {
     // ignore
   }
