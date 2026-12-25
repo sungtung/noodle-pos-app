@@ -73,46 +73,70 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
   }, [fetchPos]);
 
   useEffect(() => {
-    const t = setTimeout(() => {
-      if ('Notification' in window && Notification.permission === 'granted') {
-        setPushEnabled(true);
+    const checkSub = async () => {
+      try {
+        if ('serviceWorker' in navigator && 'PushManager' in window && Notification.permission === 'granted') {
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) setPushEnabled(true);
+        }
+      } catch {
+        // ignore
       }
-    }, 0);
+    };
+    const t = setTimeout(() => { void checkSub(); }, 0);
     return () => clearTimeout(t);
   }, []);
 
   const showToastMsg = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 3500);
+    setTimeout(() => setToast(''), 4000);
+  };
+
+  const urlBase64ToUint8Array = (base64String: string) => {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
   };
 
   const enablePush = async () => {
     try {
       if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-        showToastMsg('เบราว์เซอร์นี้ไม่รองรับ Push Notification');
+        showToastMsg('กรุณาติดตั้งแอปลงหน้าจอโฮมก่อน (Add to Home Screen)');
         return;
       }
       const perm = await Notification.requestPermission();
       if (perm !== 'granted') {
-        showToastMsg('กรุณาอนุญาตการแจ้งเตือนในการตั้งค่า');
+        showToastMsg('กรุณาอนุญาตการแจ้งเตือนในการตั้งค่าเบราว์เซอร์');
         return;
       }
-      const reg = await navigator.serviceWorker.ready;
-      const keyRes = await fetch('/api/push');
-      const { publicKey } = await keyRes.json();
-      const sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: publicKey,
-      });
-      await fetch('/api/push', {
+      const reg = await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const keyRes = await fetch('/api/push');
+        const { publicKey } = await keyRes.json();
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey),
+        });
+      }
+      const saveRes = await fetch('/api/push', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(sub),
       });
+      if (!saveRes.ok) throw new Error('Save failed');
       setPushEnabled(true);
       showToastMsg('เปิดรับแจ้งเตือนออเดอร์บนมือถือแล้ว!');
-    } catch {
-      showToastMsg('ไม่สามารถเปิดแจ้งเตือนได้');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      showToastMsg(`เปิดแจ้งเตือนไม่สำเร็จ${msg ? `: ${msg}` : ''}`);
     }
   };
 
