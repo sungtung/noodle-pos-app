@@ -12,6 +12,8 @@ import {
   UserCheck,
   X,
   Plus,
+  Download,
+  Copy,
 } from 'lucide-react';
 import { Category, MenuItem, Order, OrderItem, ShopInfo } from '@/lib/types';
 import { buildPromptPayPayload } from '@/lib/promptpay';
@@ -427,8 +429,8 @@ export default function HomePage() {
                   ))}
 
                   {qrDataUrl && (
-                    <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 text-center">
-                      <p className="text-xs font-bold text-[#7C2D12] mb-2">
+                    <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 text-center space-y-2.5">
+                      <p className="text-xs font-bold text-[#7C2D12]">
                         สแกนจ่ายผ่าน PromptPay
                       </p>
                       <img
@@ -436,8 +438,34 @@ export default function HomePage() {
                         alt="PromptPay QR"
                         className="w-48 h-48 mx-auto rounded-xl bg-white p-2 shadow-xs"
                       />
-                      <p className="text-xs text-stone-600 mt-2">{shop?.promptPayName}</p>
-                      <p className="text-lg font-bold text-[#EA580C] mt-0.5">฿{billTotal}</p>
+                      <div>
+                        <p className="text-xs text-stone-600">{shop?.promptPayName}</p>
+                        <p className="text-lg font-bold text-[#EA580C]">฿{billTotal}</p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <a
+                          href={qrDataUrl}
+                          download={`promptpay-bill-${billTotal}.png`}
+                          className="bg-[#7C2D12] hover:bg-[#5C1F0C] text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5"
+                        >
+                          <Download className="w-3.5 h-3.5" /> บันทึกรูป QR
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (shop?.promptPayId) {
+                              navigator.clipboard?.writeText(shop.promptPayId).catch(() => {});
+                              showToastMsg(`คัดลอกเลข PromptPay: ${shop.promptPayId}`);
+                            }
+                          }}
+                          className="bg-white border border-orange-200 hover:bg-orange-100 text-[#7C2D12] text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Copy className="w-3.5 h-3.5" /> คัดลอกเบอร์โอน
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-stone-500">
+                        * กด &quot;บันทึกรูป QR&quot; แล้วเปิดแอปธนาคารเลือก &quot;สแกนจากรูปภาพ&quot; ได้เลย หรือแจ้งพนักงานเพื่อสแกนที่หน้าจอร้าน
+                      </p>
                     </div>
                   )}
                 </>
