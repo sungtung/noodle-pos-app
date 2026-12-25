@@ -1,20 +1,17 @@
 Option Explicit
 
-Dim WshShell, fso, scriptDir, checkCmd, isRunning, nodeCmd
+Dim WshShell, fso, edgePath, chromePath, targetUrl
 Set WshShell = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 
-scriptDir = fso.GetParentFolderName(WScript.ScriptFullName)
-WshShell.CurrentDirectory = scriptDir
+targetUrl = "https://noodle-pos-app.vercel.app/pos"
+chromePath = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+edgePath = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
-' Check if port 3000 is already listening
-checkCmd = "powershell.exe -NoProfile -WindowStyle Hidden -Command ""if (Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }"""
-isRunning = WshShell.Run(checkCmd, 0, True)
-
-If isRunning <> 0 Then
-    nodeCmd = "node.exe """ & scriptDir & "\node_modules\next\dist\bin\next"" start -H 0.0.0.0 -p 3000"
-    WshShell.Run nodeCmd, 0, False
-    WScript.Sleep 2000
+If fso.FileExists(chromePath) Then
+    WshShell.Run """" & chromePath & """ --app=" & targetUrl, 1, False
+ElseIf fso.FileExists(edgePath) Then
+    WshShell.Run """" & edgePath & """ --app=" & targetUrl, 1, False
+Else
+    WshShell.Run targetUrl, 1, False
 End If
-
-WshShell.Run "http://localhost:3000/pos", 1, False
