@@ -107,33 +107,27 @@ export default function HomePage() {
   };
 
   const handleSaveQr = async () => {
-    if (!qrDataUrl) return;
-    try {
-      const res = await fetch(qrDataUrl);
-      const blob = await res.blob();
-      const fileName = `promptpay-bill-${billTotal}.png`;
-      const file = new File([blob], fileName, { type: 'image/png' });
+    if (!shop?.promptPayId) return;
+    const downloadUrl = `/api/qr-image?id=${encodeURIComponent(shop.promptPayId)}&amount=${billTotal}`;
 
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: `PromptPay QR ฿${billTotal}`,
-        });
-        return;
+    if (qrDataUrl && typeof navigator !== 'undefined' && navigator.canShare) {
+      try {
+        const res = await fetch(qrDataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], `promptpay-bill-${billTotal}.png`, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `PromptPay QR ฿${billTotal}`,
+          });
+          return;
+        }
+      } catch {
+        // Fall through to direct server PNG download
       }
-
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-      showToastMsg('กำลังดาวน์โหลดรูป QR (หรือแตะค้างที่รูปเพื่อบันทึก)');
-    } catch {
-      showToastMsg('กรุณาแตะค้างที่รูป QR ด้านบน แล้วเลือก "บันทึกรูปภาพ"');
     }
+
+    window.location.href = downloadUrl;
   };
 
   const handleAddToCart = (orderItem: OrderItem) => {
