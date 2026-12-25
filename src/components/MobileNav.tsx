@@ -1,8 +1,14 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutGrid, ChefHat, Settings, BarChart3, UtensilsCrossed } from 'lucide-react';
+import { LayoutGrid, ChefHat, Settings, BarChart3, UtensilsCrossed, Download, X } from 'lucide-react';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 const NAV_ITEMS = [
   { href: '/pos', label: 'โต๊ะ / POS', icon: LayoutGrid },
@@ -20,6 +26,42 @@ export default function MobileNav({
   onLogout?: () => void;
 }) {
   const pathname = usePathname();
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isStandalone, setIsStandalone] = useState(true);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const standalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        Boolean((window.navigator as { standalone?: boolean }).standalone);
+      setIsStandalone(standalone);
+    }, 0);
+
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      setIsStandalone(false);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('beforeinstallprompt', handler);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (deferredPrompt) {
+      await deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setDeferredPrompt(null);
+        setIsStandalone(true);
+      }
+    } else {
+      setShowInstallHelp(true);
+    }
+  };
 
   return (
     <>
@@ -55,21 +97,32 @@ export default function MobileNav({
             })}
           </nav>
 
-          {staffName && (
-            <div className="flex items-center gap-2">
-              <span className="text-xs bg-white/15 px-2.5 py-1 rounded-full">
-                👤 {staffName}
-              </span>
-              {onLogout && (
-                <button
-                  onClick={onLogout}
-                  className="text-xs bg-black/20 hover:bg-black/30 px-2.5 py-1 rounded-full transition cursor-pointer"
-                >
-                  ออก
-                </button>
-              )}
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            {!isStandalone && (
+              <button
+                onClick={handleInstallClick}
+                className="flex items-center gap-1 text-xs bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold px-2.5 py-1 rounded-full cursor-pointer transition"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>ติดตั้งแอป</span>
+              </button>
+            )}
+            {staffName && (
+              <>
+                <span className="text-xs bg-white/15 px-2.5 py-1 rounded-full hidden sm:inline">
+                  👤 {staffName}
+                </span>
+                {onLogout && (
+                  <button
+                    onClick={onLogout}
+                    className="text-xs bg-black/20 hover:bg-black/30 px-2.5 py-1 rounded-full transition cursor-pointer"
+                  >
+                    ออก
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </header>
 
@@ -94,6 +147,47 @@ export default function MobileNav({
           })}
         </div>
       </nav>
+
+      {/* Install App Guide Modal */}
+      {showInstallHelp && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base text-stone-900">📲 วิธีติดตั้งแอป NoodlePOS</h3>
+              <button
+                onClick={() => setShowInstallHelp(false)}
+                className="p-1.5 rounded-full bg-stone-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="space-y-3 text-sm text-stone-700">
+              <div className="bg-orange-50 p-3 rounded-2xl border border-orange-100">
+                <p className="font-bold text-[#7C2D12]">Android (Samsung Internet / Chrome)</p>
+                <p className="text-xs mt-1">
+                  1. กดปุ่ม <b>ขีด 3 ขีด (≡)</b> มุมขวาล่าง หรือ <b>จุด 3 จุด (⋮)</b> มุมขวาบน
+                  <br />
+                  2. เลือก <b>&quot;เพิ่มหน้าไปยัง&quot; (Add page to) → หน้าจอหลัก (Home screen)</b> หรือ <b>ติดตั้งแอป (Install app)</b>
+                </p>
+              </div>
+              <div className="bg-stone-50 p-3 rounded-2xl border border-stone-200">
+                <p className="font-bold text-stone-900">iPhone / iPad (Safari)</p>
+                <p className="text-xs mt-1">
+                  1. กดปุ่ม <b>แชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น)</b> ด้านล่าง
+                  <br />
+                  2. เลือก <b>&quot;เพิ่มไปยังหน้าจอโฮม&quot; (Add to Home Screen)</b> → กด <b>เพิ่ม (Add)</b>
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowInstallHelp(false)}
+              className="w-full bg-[#7C2D12] text-white font-bold py-3 rounded-xl text-sm cursor-pointer"
+            >
+              เข้าใจแล้ว
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }
