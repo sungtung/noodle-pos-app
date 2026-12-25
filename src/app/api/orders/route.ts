@@ -133,11 +133,15 @@ export async function POST(req: NextRequest) {
     db.activeOrders.push(newOrder);
     await writeDb(db);
 
-    sendPushToAll({
-      title: `🍜 ออเดอร์ใหม่ คิว #${currentQueue} (${table.startsWith('กลับบ้าน') ? table : `โต๊ะ ${table}`})`,
-      body: `${items.map((i) => `${i.name_th} x${i.qty}`).join(', ')} — ฿${newOrder.total}`,
-      url: '/kitchen',
-    }).catch(() => {});
+    try {
+      await sendPushToAll({
+        title: `🍜 ออเดอร์ใหม่ คิว #${currentQueue} (${table.startsWith('กลับบ้าน') ? table : `โต๊ะ ${table}`})`,
+        body: `${items.map((i) => `${i.name_th} x${i.qty}`).join(', ')} — ฿${newOrder.total}`,
+        url: '/kitchen',
+      });
+    } catch {
+      // ignore push errors
+    }
 
     return NextResponse.json({
       success: true,

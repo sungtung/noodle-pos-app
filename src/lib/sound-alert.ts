@@ -52,14 +52,32 @@ export function playOrderChime() {
   }
 }
 
+function pickFemaleThaiVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  const thaiVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('th'));
+  if (thaiVoices.length === 0) return null;
+
+  const femaleKeywords = ['premwadee', 'kanya', 'narisa', 'female', 'woman', 'th-th-x-thf', 'girl'];
+  const preferred = thaiVoices.find((v) =>
+    femaleKeywords.some((kw) => `${v.name} ${v.voiceURI}`.toLowerCase().includes(kw))
+  );
+  return preferred || thaiVoices[0];
+}
+
 export function speakThaiLoud(text: string) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'th-TH';
+    const voice = pickFemaleThaiVoice();
+    if (voice) {
+      utter.voice = voice;
+    }
     utter.volume = 1.0;
-    utter.rate = 1.0;
+    utter.rate = 1.05;
+    utter.pitch = 1.15;
     window.speechSynthesis.speak(utter);
   } catch {
     // ignore

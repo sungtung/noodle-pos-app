@@ -91,18 +91,20 @@ export async function sendPushToAll(payload: {
   const activeSubs: webpush.PushSubscription[] = [];
   let sent = 0;
 
-  for (const sub of subs) {
-    try {
-      await webpush.sendNotification(sub, message);
-      activeSubs.push(sub);
-      sent++;
-    } catch (err: unknown) {
-      const statusCode = (err as { statusCode?: number })?.statusCode;
-      if (statusCode !== 410 && statusCode !== 404) {
+  await Promise.all(
+    subs.map(async (sub) => {
+      try {
+        await webpush.sendNotification(sub, message);
         activeSubs.push(sub);
+        sent++;
+      } catch (err: unknown) {
+        const statusCode = (err as { statusCode?: number })?.statusCode;
+        if (statusCode !== 410 && statusCode !== 404) {
+          activeSubs.push(sub);
+        }
       }
-    }
-  }
+    })
+  );
 
   if (activeSubs.length !== subs.length) {
     if (hasCloudDb()) {

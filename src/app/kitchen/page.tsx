@@ -49,7 +49,7 @@ function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
 
   useEffect(() => {
     const init = setTimeout(() => { void fetchOrders(); }, 0);
-    const timer = setInterval(() => { void fetchOrders(); }, 4000);
+    const timer = setInterval(() => { void fetchOrders(); }, 2000);
     return () => {
       clearTimeout(init);
       clearInterval(timer);

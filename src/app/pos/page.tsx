@@ -85,7 +85,7 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
 
   useEffect(() => {
     const init = setTimeout(() => { void fetchPos(); }, 0);
-    const timer = setInterval(() => { void fetchPos(); }, 5000);
+    const timer = setInterval(() => { void fetchPos(); }, 2000);
     return () => {
       clearTimeout(init);
       clearInterval(timer);
