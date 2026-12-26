@@ -9,16 +9,22 @@ import {
   NOODLE_TOPPINGS,
   SPECIAL_REQUESTS,
 } from '@/lib/noodle-options';
+import { StaffLang, UI_TEXT, getItemName } from '@/lib/i18n';
 
 export default function NoodleCustomizeModal({
   item,
+  lang = 'th',
   onClose,
   onConfirm,
 }: {
   item: MenuItem;
+  lang?: StaffLang;
   onClose: () => void;
   onConfirm: (orderItem: OrderItem) => void;
 }) {
+  const t = UI_TEXT[lang];
+  const getOptLabel = (opt: { label_th: string; label_en: string; label_my: string }) =>
+    lang === 'en' ? opt.label_en : lang === 'my' ? opt.label_my : opt.label_th;
   const isNoodle = item.isNoodle !== false && item.category_id === 'c1';
   const [dining, setDining] = useState<'ทานที่ร้าน' | 'กลับบ้าน'>('ทานที่ร้าน');
   const [noodleType, setNoodleType] = useState(NOODLE_TYPES[0].label_th);
@@ -75,7 +81,7 @@ export default function NoodleCustomizeModal({
             className="w-14 h-14 rounded-2xl object-cover bg-stone-100 shrink-0"
           />
           <div className="flex-1 min-w-0">
-            <h3 className="font-bold text-base text-stone-900 truncate">{item.name_th}</h3>
+            <h3 className="font-bold text-base text-stone-900 truncate">{getItemName(item, lang)}</h3>
             <p className="text-xs text-stone-500 truncate">{item.name_en}</p>
             <p className="text-sm font-bold text-[#EA580C] mt-0.5">฿{unitPrice}</p>
           </div>
@@ -92,7 +98,7 @@ export default function NoodleCustomizeModal({
           {/* Dining Option */}
           <div>
             <p className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">
-              รูปแบบการทาน
+              {t.diningOption}
             </p>
             <div className="grid grid-cols-2 gap-2">
               {(['ทานที่ร้าน', 'กลับบ้าน'] as const).map((opt) => (
@@ -105,7 +111,7 @@ export default function NoodleCustomizeModal({
                       : 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100'
                   }`}
                 >
-                  {opt === 'ทานที่ร้าน' ? '🍽️ ทานที่ร้าน' : '🛍️ กลับบ้าน'}
+                  {opt === 'ทานที่ร้าน' ? `🍽️ ${t.dineIn}` : `🛍️ ${t.takeaway}`}
                 </button>
               ))}
             </div>
@@ -117,7 +123,7 @@ export default function NoodleCustomizeModal({
               {item.id !== 'i4' && (
                 <div>
                   <p className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">
-                    เลือกเส้น
+                    {t.chooseNoodle}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {NOODLE_TYPES.map((n) => (
@@ -130,7 +136,7 @@ export default function NoodleCustomizeModal({
                             : 'bg-white text-stone-700 border-stone-200 hover:bg-orange-50'
                         }`}
                       >
-                        {n.label_th}
+                        {getOptLabel(n)}
                       </button>
                     ))}
                   </div>
@@ -140,7 +146,7 @@ export default function NoodleCustomizeModal({
               {/* Size */}
               <div>
                 <p className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">
-                  ขนาดชาม
+                  {t.bowlSize}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   {NOODLE_SIZES.map((s) => (
@@ -153,7 +159,7 @@ export default function NoodleCustomizeModal({
                           : 'bg-white text-stone-700 border-stone-200 hover:bg-orange-50'
                       }`}
                     >
-                      <span>{s.label_th}</span>
+                      <span>{getOptLabel(s)}</span>
                       {s.extraPrice > 0 && (
                         <span className="text-xs opacity-90">+฿{s.extraPrice}</span>
                       )}
@@ -165,23 +171,23 @@ export default function NoodleCustomizeModal({
               {/* Toppings */}
               <div>
                 <p className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">
-                  เลือกท็อปปิ้ง <span className="text-[#EA580C] font-normal">(เนื้อเปื่อย +5 บาท)</span>
+                  {t.chooseToppings} <span className="text-[#EA580C] font-normal">{t.stewedBeefNote}</span>
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {NOODLE_TOPPINGS.map((t) => {
-                    const active = toppings.includes(t.label_th);
+                  {NOODLE_TOPPINGS.map((tOpt) => {
+                    const active = toppings.includes(tOpt.label_th);
                     return (
                       <button
-                        key={t.id}
-                        onClick={() => toggleItem(toppings, setToppings, t.label_th)}
+                        key={tOpt.id}
+                        onClick={() => toggleItem(toppings, setToppings, tOpt.label_th)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition cursor-pointer ${
                           active
                             ? 'bg-amber-600 text-white border-amber-600'
                             : 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-amber-50'
                         }`}
                       >
-                        {t.label_th}
-                        {t.extraPrice > 0 ? ` (+${t.extraPrice})` : ''}
+                        {getOptLabel(tOpt)}
+                        {tOpt.extraPrice > 0 ? ` (+${tOpt.extraPrice})` : ''}
                       </button>
                     );
                   })}
@@ -191,7 +197,7 @@ export default function NoodleCustomizeModal({
               {/* Special requests */}
               <div>
                 <p className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">
-                  ไม่ใส่ / เพิ่มเติม
+                  {t.specialRequests}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {SPECIAL_REQUESTS.map((r) => {
@@ -206,7 +212,7 @@ export default function NoodleCustomizeModal({
                             : 'bg-stone-50 text-stone-700 border-stone-200'
                         }`}
                       >
-                        {r.label_th}
+                        {getOptLabel(r)}
                       </button>
                     );
                   })}
@@ -218,13 +224,13 @@ export default function NoodleCustomizeModal({
           {/* Note */}
           <div>
             <p className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-1.5">
-              หมายเหตุถึงครัว
+              {t.noteToKitchen}
             </p>
             <input
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="เช่น เผ็ดน้อย, แยกน้ำ..."
+              placeholder={t.notePlaceholder}
               className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-[#EA580C]"
             />
           </div>
@@ -252,7 +258,7 @@ export default function NoodleCustomizeModal({
             onClick={handleConfirm}
             className="flex-1 bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold py-3 px-4 rounded-xl shadow-md transition flex items-center justify-between cursor-pointer"
           >
-            <span>เพิ่มลงตะกร้า</span>
+            <span>{t.addToCart}</span>
             <span>฿{unitPrice * qty}</span>
           </button>
         </div>

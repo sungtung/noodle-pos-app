@@ -18,8 +18,18 @@ import {
 import { Category, MenuItem, Order, OrderItem, ShopInfo } from '@/lib/types';
 import { buildPromptPayPayload } from '@/lib/promptpay';
 import NoodleCustomizeModal from '@/components/NoodleCustomizeModal';
+import {
+  useCustomerLang,
+  UI_TEXT,
+  getItemName,
+  getCategoryName,
+  translateOption,
+  formatTableLabel,
+} from '@/lib/i18n';
 
 export default function HomePage() {
+  const [lang, setLang] = useCustomerLang();
+  const t = UI_TEXT[lang];
   const [tableParam, setTableParam] = useState<string>('');
 
   const [shop, setShop] = useState<ShopInfo | null>(null);
@@ -133,7 +143,11 @@ export default function HomePage() {
   const handleAddToCart = (orderItem: OrderItem) => {
     setCart((prev) => [...prev, orderItem]);
     setCustomizingItem(null);
-    showToastMsg(`เพิ่ม ${orderItem.name_th} ลงตะกร้าแล้ว`);
+    showToastMsg(
+      lang === 'en'
+        ? `Added ${getItemName(orderItem, lang)} to cart`
+        : `เพิ่ม ${orderItem.name_th} ลงตะกร้าแล้ว`
+    );
   };
 
   const handleSendOrder = async () => {
@@ -159,7 +173,11 @@ export default function HomePage() {
         setShowCart(false);
         if (data.table) setTableId(data.table);
         await fetchData();
-        showToastMsg(`ส่งออเดอร์คิว #${data.queue_number} เข้าครัวแล้ว!`);
+        showToastMsg(
+          lang === 'en'
+            ? `Order Queue #${data.queue_number} sent to kitchen!`
+            : `ส่งออเดอร์คิว #${data.queue_number} เข้าครัวแล้ว!`
+        );
       } else {
         showToastMsg(data.message || 'ส่งออเดอร์ไม่สำเร็จ');
       }
@@ -185,25 +203,34 @@ export default function HomePage() {
             <span className="text-2xl">🍜</span>
             <div className="min-w-0">
               <h1 className="font-bold text-base truncate">
-                {shop?.name || 'ร้านก๋วยเตี๋ยวเรือบ้านโบราณ'}
+                {lang === 'en'
+                  ? shop?.englishName || 'Vintage Boat Noodle'
+                  : shop?.name || 'ร้านก๋วยเตี๋ยวเรือบ้านโบราณ'}
               </h1>
               <p className="text-xs text-orange-200">
                 {tableId
                   ? tableId.startsWith('กลับบ้าน')
-                    ? `🛍️ ${tableId}`
-                    : `🍽️ โต๊ะ ${tableId}`
-                  : '🛍️ สั่งอาหาร / เลือกโต๊ะ'}
+                    ? `🛍️ ${formatTableLabel(tableId, lang)}`
+                    : `🍽️ ${formatTableLabel(tableId, lang)}`
+                  : t.orderOrSelectTable}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={() => setLang(lang === 'th' ? 'en' : 'th')}
+              className="bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+              title="Switch Language"
+            >
+              {lang === 'th' ? '🇹🇭 TH' : '🇬🇧 EN'}
+            </button>
             <button
               onClick={() => setShowBill(true)}
               className="flex items-center gap-1 bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer"
             >
               <Receipt className="w-3.5 h-3.5" />
-              <span>บิล ({tableOrders.length})</span>
+              <span>{t.bill} ({tableOrders.length})</span>
             </button>
             <Link
               href="/pos"
@@ -218,7 +245,7 @@ export default function HomePage() {
         {/* Table Quick Selector if not locked by QR */}
         {!tableParam && (
           <div className="max-w-3xl mx-auto px-4 pb-2.5 flex items-center gap-2 overflow-x-auto">
-            <span className="text-[11px] text-orange-200 shrink-0">เลือกโต๊ะ:</span>
+            <span className="text-[11px] text-orange-200 shrink-0">{t.chooseTable}</span>
             <button
               onClick={() => setTableId('กลับบ้าน')}
               className={`px-2.5 py-1 rounded-full text-xs font-medium shrink-0 cursor-pointer ${
@@ -227,17 +254,17 @@ export default function HomePage() {
                   : 'bg-white/15 text-white'
               }`}
             >
-              🛍️ กลับบ้าน
+              🛍️ {t.takeaway}
             </button>
-            {Array.from({ length: shop?.totalTables || 15 }, (_, idx) => String(idx + 1)).map((t) => (
+            {Array.from({ length: shop?.totalTables || 15 }, (_, idx) => String(idx + 1)).map((tb) => (
               <button
-                key={t}
-                onClick={() => setTableId(t)}
+                key={tb}
+                onClick={() => setTableId(tb)}
                 className={`px-2.5 py-1 rounded-full text-xs font-medium shrink-0 cursor-pointer ${
-                  tableId === t ? 'bg-white text-[#7C2D12] font-bold' : 'bg-white/15 text-white'
+                  tableId === tb ? 'bg-white text-[#7C2D12] font-bold' : 'bg-white/15 text-white'
                 }`}
               >
-                โต๊ะ {t}
+                {formatTableLabel(tb, lang)}
               </button>
             ))}
           </div>
@@ -263,7 +290,7 @@ export default function HomePage() {
                 : 'bg-white text-stone-700 border border-stone-200'
             }`}
           >
-            ทั้งหมด
+            {t.all}
           </button>
           {categories.map((cat) => (
             <button
@@ -275,7 +302,7 @@ export default function HomePage() {
                   : 'bg-white text-stone-700 border border-stone-200'
               }`}
             >
-              {cat.name_th}
+              {getCategoryName(cat, lang)}
             </button>
           ))}
         </div>
@@ -301,12 +328,12 @@ export default function HomePage() {
             </div>
             <div className="p-3 flex-1 flex flex-col justify-between">
               <div>
-                <h3 className="font-bold text-sm text-stone-900 line-clamp-1">{item.name_th}</h3>
-                <p className="text-[11px] text-stone-500 line-clamp-1">{item.name_en}</p>
+                <h3 className="font-bold text-sm text-stone-900 line-clamp-1">{getItemName(item, lang)}</h3>
+                <p className="text-[11px] text-stone-500 line-clamp-1">{lang === 'en' ? item.name_th : item.name_en}</p>
               </div>
               <div className="mt-2 flex items-center justify-end text-xs font-semibold text-[#7C2D12]">
                 <span className="inline-flex items-center gap-1 bg-orange-50 px-2.5 py-1 rounded-lg">
-                  <Plus className="w-3.5 h-3.5" /> สั่ง
+                  <Plus className="w-3.5 h-3.5" /> {t.orderBtn}
                 </span>
               </div>
             </div>
@@ -326,9 +353,9 @@ export default function HomePage() {
                 <ShoppingBag className="w-5 h-5" />
               </div>
               <div className="text-left">
-                <p className="font-bold text-sm">ดูตะกร้า ({cartCount} รายการ)</p>
+                <p className="font-bold text-sm">{t.viewCart} ({cartCount} {t.itemsUnit})</p>
                 <p className="text-xs text-orange-100">
-                  {tableId ? `โต๊ะ ${tableId}` : 'สั่งกลับบ้าน'}
+                  {tableId ? formatTableLabel(tableId, lang) : t.takeaway}
                 </p>
               </div>
             </div>
@@ -341,6 +368,7 @@ export default function HomePage() {
       {customizingItem && (
         <NoodleCustomizeModal
           item={customizingItem}
+          lang={lang}
           onClose={() => setCustomizingItem(null)}
           onConfirm={handleAddToCart}
         />
@@ -351,7 +379,7 @@ export default function HomePage() {
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="p-4 border-b border-stone-100 flex items-center justify-between">
-              <h3 className="font-bold text-lg">🛒 ตะกร้าสินค้า</h3>
+              <h3 className="font-bold text-lg">{t.cartTitle}</h3>
               <button
                 onClick={() => setShowCart(false)}
                 className="p-2 rounded-full bg-stone-100 cursor-pointer"
@@ -367,9 +395,11 @@ export default function HomePage() {
                 >
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-sm">
-                      {c.name_th} <span className="text-[#EA580C]">x{c.qty}</span>
+                      {getItemName(c, lang)} <span className="text-[#EA580C]">x{c.qty}</span>
                     </p>
-                    <p className="text-xs text-stone-500 mt-0.5">{c.options.join(' • ')}</p>
+                    <p className="text-xs text-stone-500 mt-0.5">
+                      {c.options.map((o) => translateOption(o, lang)).join(' • ')}
+                    </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="font-bold text-sm">฿{c.unitPrice * c.qty}</span>
@@ -385,7 +415,7 @@ export default function HomePage() {
             </div>
             <div className="p-4 border-t border-stone-100 bg-stone-50 space-y-3">
               <div className="flex justify-between font-bold text-base">
-                <span>ยอดรวมทั้งหมด</span>
+                <span>{t.totalAmount}</span>
                 <span className="text-[#EA580C]">฿{cartTotal}</span>
               </div>
               <button
@@ -393,7 +423,7 @@ export default function HomePage() {
                 disabled={submitting}
                 className="w-full bg-[#7C2D12] hover:bg-[#5C1F0C] text-white font-bold py-3.5 rounded-2xl shadow-md transition cursor-pointer disabled:opacity-60"
               >
-                {submitting ? 'กำลังส่งออเดอร์...' : 'ยืนยันส่งออเดอร์เข้าครัว'}
+                {submitting ? t.sending : t.confirmOrder}
               </button>
             </div>
           </div>
@@ -407,7 +437,7 @@ export default function HomePage() {
             <div className="p-4 border-b border-stone-100 flex items-center justify-between">
               <h3 className="font-bold text-lg flex items-center gap-2">
                 <Store className="w-5 h-5 text-[#EA580C]" />
-                บิลของฉัน {tableId ? `(${tableId})` : ''}
+                {t.myBill} {tableId ? `(${formatTableLabel(tableId, lang)})` : ''}
               </h3>
               <button
                 onClick={() => setShowBill(false)}
@@ -419,13 +449,15 @@ export default function HomePage() {
 
             <div className="p-4 overflow-y-auto flex-1 space-y-4">
               {tableOrders.length === 0 ? (
-                <p className="text-center text-stone-400 py-8 text-sm">ยังไม่มีรายการสั่งอาหาร</p>
+                <p className="text-center text-stone-400 py-8 text-sm">{t.noOrders}</p>
               ) : (
                 <>
                   {tableOrders.map((order) => (
                     <div key={order.id} className="bg-stone-50 rounded-2xl p-3 border border-stone-100">
                       <div className="flex items-center justify-between text-xs mb-2">
-                        <span className="font-bold text-[#7C2D12]">คิว #{order.queue_number}</span>
+                        <span className="font-bold text-[#7C2D12]">
+                          {t.queue} #{order.queue_number}
+                        </span>
                         <span
                           className={`px-2 py-0.5 rounded-full font-medium ${
                             order.status === 'served'
@@ -433,7 +465,7 @@ export default function HomePage() {
                               : 'bg-amber-100 text-amber-700'
                           }`}
                         >
-                          {order.status === 'served' ? 'เสิร์ฟแล้ว' : 'กำลังทำ'}
+                          {order.status === 'served' ? t.served : t.cooking}
                         </span>
                       </div>
                       <div className="space-y-1.5">
@@ -441,9 +473,11 @@ export default function HomePage() {
                           <div key={idx} className="flex justify-between text-sm">
                             <div>
                               <span>
-                                {it.name_th} x{it.qty}
+                                {getItemName(it, lang)} x{it.qty}
                               </span>
-                              <p className="text-[11px] text-stone-500">{it.options.join(' • ')}</p>
+                              <p className="text-[11px] text-stone-500">
+                                {it.options.map((o) => translateOption(o, lang)).join(' • ')}
+                              </p>
                             </div>
                             <span className="font-semibold">฿{it.unitPrice * it.qty}</span>
                           </div>
@@ -455,7 +489,7 @@ export default function HomePage() {
                   {qrDataUrl && (
                     <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 text-center space-y-2.5">
                       <p className="text-xs font-bold text-[#7C2D12]">
-                        สแกนจ่ายผ่าน PromptPay
+                        {t.scanPromptPay}
                       </p>
                       <img
                         src={qrDataUrl}
@@ -472,24 +506,22 @@ export default function HomePage() {
                           onClick={handleSaveQr}
                           className="bg-[#7C2D12] hover:bg-[#5C1F0C] text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Download className="w-3.5 h-3.5" /> บันทึกรูป QR
+                          <Download className="w-3.5 h-3.5" /> {t.saveQr}
                         </button>
                         <button
                           type="button"
                           onClick={() => {
                             if (shop?.promptPayId) {
                               navigator.clipboard?.writeText(shop.promptPayId).catch(() => {});
-                              showToastMsg(`คัดลอกเลข PromptPay: ${shop.promptPayId}`);
+                              showToastMsg(`PromptPay: ${shop.promptPayId}`);
                             }
                           }}
                           className="bg-white border border-orange-200 hover:bg-orange-100 text-[#7C2D12] text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Copy className="w-3.5 h-3.5" /> คัดลอกเบอร์โอน
+                          <Copy className="w-3.5 h-3.5" /> {t.copyPromptPay}
                         </button>
                       </div>
-                      <p className="text-[11px] text-stone-500">
-                        * กด &quot;บันทึกรูป QR&quot; แล้วเปิดแอปธนาคารเลือก &quot;สแกนจากรูปภาพ&quot; ได้เลย หรือแจ้งพนักงานเพื่อสแกนที่หน้าจอร้าน
-                      </p>
+                      <p className="text-[11px] text-stone-500">{t.saveQrHint}</p>
                     </div>
                   )}
                 </>
@@ -497,7 +529,7 @@ export default function HomePage() {
             </div>
 
             <div className="p-4 border-t border-stone-100 bg-stone-50 flex items-center justify-between">
-              <span className="font-bold text-stone-700">ยอดรวมทั้งสิ้น</span>
+              <span className="font-bold text-stone-700">{t.grandTotal}</span>
               <span className="text-xl font-bold text-[#EA580C]">฿{billTotal}</span>
             </div>
           </div>

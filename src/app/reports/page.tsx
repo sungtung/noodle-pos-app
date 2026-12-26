@@ -5,6 +5,7 @@ import { Banknote, QrCode, TrendingUp, Receipt, Calendar } from 'lucide-react';
 import PinGate from '@/components/PinGate';
 import MobileNav from '@/components/MobileNav';
 import { SaleRecord, StaffMember } from '@/lib/types';
+import { useStaffLang, UI_TEXT, getItemName, formatTableLabel } from '@/lib/i18n';
 
 interface ReportData {
   selectedDate: string;
@@ -17,6 +18,8 @@ interface ReportData {
 }
 
 function ReportsBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () => void }) {
+  const [lang] = useStaffLang();
+  const t = UI_TEXT[lang];
   const [date, setDate] = useState(() => {
     const now = new Date();
     const bkk = new Date(now.getTime() + 7 * 60 * 60 * 1000);
@@ -49,7 +52,7 @@ function ReportsBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
         <div className="flex items-center justify-between gap-2 bg-white p-3.5 rounded-2xl border border-stone-200">
           <div className="flex items-center gap-2 text-sm font-bold text-stone-800">
             <Calendar className="w-4 h-4 text-[#EA580C]" />
-            <span>สรุปยอดขาย</span>
+            <span>{t.salesSummary}</span>
           </div>
           <input
             type="date"
@@ -62,15 +65,15 @@ function ReportsBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
         {/* Summary Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="bg-white p-4 rounded-2xl border border-stone-200">
-            <p className="text-xs text-stone-500">ยอดขายวันที่เลือก</p>
+            <p className="text-xs text-stone-500">{t.selectedDateRevenue}</p>
             <p className="text-2xl font-bold text-[#EA580C] mt-1">
               ฿{(report?.today.revenue || 0).toLocaleString()}
             </p>
-            <p className="text-[11px] text-stone-400 mt-0.5">{report?.today.bills || 0} บิล</p>
+            <p className="text-[11px] text-stone-400 mt-0.5">{report?.today.bills || 0} {t.billsUnit}</p>
           </div>
           <div className="bg-white p-4 rounded-2xl border border-stone-200">
             <p className="text-xs text-stone-500 flex items-center gap-1">
-              <Banknote className="w-3.5 h-3.5 text-emerald-600" /> เงินสด
+              <Banknote className="w-3.5 h-3.5 text-emerald-600" /> {t.cashLabel}
             </p>
             <p className="text-xl font-bold text-emerald-700 mt-1">
               ฿{(report?.today.cash || 0).toLocaleString()}
@@ -86,12 +89,12 @@ function ReportsBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
           </div>
           <div className="bg-[#7C2D12] text-white p-4 rounded-2xl">
             <p className="text-xs text-orange-200 flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5" /> ยอดรวมทั้งเดือน
+              <TrendingUp className="w-3.5 h-3.5" /> {t.monthRevenue}
             </p>
             <p className="text-xl font-bold mt-1">
               ฿{(report?.month.revenue || 0).toLocaleString()}
             </p>
-            <p className="text-[11px] text-orange-200 mt-0.5">{report?.month.bills || 0} บิล</p>
+            <p className="text-[11px] text-orange-200 mt-0.5">{report?.month.bills || 0} {t.billsUnit}</p>
           </div>
         </div>
 
@@ -99,7 +102,7 @@ function ReportsBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
         {report && report.dailyChart.length > 0 && (
           <div className="bg-white p-4 rounded-2xl border border-stone-200">
             <h3 className="font-bold text-sm text-stone-800 mb-3">
-              ยอดขายรายวัน ({report.selectedMonth})
+              {t.dailySalesChart} ({report.selectedMonth})
             </h3>
             <div className="flex items-end gap-2 h-36 overflow-x-auto pb-1">
               {report.dailyChart.map((d) => {
@@ -122,9 +125,9 @@ function ReportsBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Top Items */}
           <div className="bg-white p-4 rounded-2xl border border-stone-200">
-            <h3 className="font-bold text-sm text-stone-800 mb-3">🏆 เมนูขายดี</h3>
+            <h3 className="font-bold text-sm text-stone-800 mb-3">{t.topSellingItems}</h3>
             {!report?.topItems.length ? (
-              <p className="text-sm text-stone-400 py-6 text-center">ยังไม่มีข้อมูลการขาย</p>
+              <p className="text-sm text-stone-400 py-6 text-center">{t.noSalesData}</p>
             ) : (
               <div className="space-y-2">
                 {report.topItems.map((it, idx) => (
@@ -134,10 +137,10 @@ function ReportsBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                   >
                     <span>
                       <b className="text-[#EA580C] mr-1.5">#{idx + 1}</b>
-                      {it.name_th}
+                      {getItemName(it, lang)}
                     </span>
                     <span className="font-bold text-stone-700">
-                      {it.qty} ชาม (฿{it.revenue.toLocaleString()})
+                      {it.qty} {t.bowlUnit} (฿{it.revenue.toLocaleString()})
                     </span>
                   </div>
                 ))}
@@ -148,10 +151,10 @@ function ReportsBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
           {/* Recent Bills */}
           <div className="bg-white p-4 rounded-2xl border border-stone-200">
             <h3 className="font-bold text-sm text-stone-800 mb-3 flex items-center gap-1.5">
-              <Receipt className="w-4 h-4 text-[#7C2D12]" /> บิลที่ชำระแล้วล่าสุด
+              <Receipt className="w-4 h-4 text-[#7C2D12]" /> {t.recentPaidBills}
             </h3>
             {!report?.recentBills.length ? (
-              <p className="text-sm text-stone-400 py-6 text-center">ยังไม่มีบิลในวันนี้</p>
+              <p className="text-sm text-stone-400 py-6 text-center">{t.noBillsToday}</p>
             ) : (
               <div className="space-y-2 max-h-72 overflow-y-auto">
                 {report.recentBills.map((b) => (
@@ -161,14 +164,14 @@ function ReportsBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                   >
                     <div>
                       <p className="font-bold text-sm text-stone-800">
-                        {b.table.startsWith('กลับบ้าน') ? b.table : `โต๊ะ ${b.table}`}
+                        {formatTableLabel(b.table, lang)}
                       </p>
                       <p className="text-stone-500">
                         {new Date(b.paidAt).toLocaleTimeString('th-TH', {
                           hour: '2-digit',
                           minute: '2-digit',
                         })}{' '}
-                        • {b.paymentMethod === 'promptpay' ? 'PromptPay' : 'เงินสด'}
+                        • {b.paymentMethod === 'promptpay' ? 'PromptPay' : t.cashLabel}
                         {b.staffName ? ` • ${b.staffName}` : ''}
                       </p>
                     </div>

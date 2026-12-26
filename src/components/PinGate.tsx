@@ -4,12 +4,15 @@ import { useState, useEffect, ReactNode } from 'react';
 import { Lock, Delete, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { StaffMember } from '@/lib/types';
+import { StaffLang, UI_TEXT, useStaffLang } from '@/lib/i18n';
 
 export default function PinGate({
   children,
 }: {
   children: (staff: StaffMember, logout: () => void) => ReactNode;
 }) {
+  const [lang, setLang] = useStaffLang();
+  const t = UI_TEXT[lang];
   const [staff, setStaff] = useState<StaffMember | null>(null);
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
@@ -94,17 +97,29 @@ export default function PinGate({
       <div className="w-full max-w-xs bg-white text-stone-800 rounded-3xl p-6 shadow-2xl">
         <div className="flex items-center justify-between mb-4">
           <Link href="/" className="text-xs text-stone-500 hover:text-stone-800 flex items-center gap-1">
-            <ArrowLeft className="w-3.5 h-3.5" /> หน้าสั่งอาหาร
+            <ArrowLeft className="w-3.5 h-3.5" /> {t.backToOrder}
           </Link>
-          <span className="text-xs text-stone-400">PIN: 1111 / 9999</span>
+          <div className="flex items-center bg-stone-100 rounded-full p-0.5">
+            {(['th', 'en', 'my'] as StaffLang[]).map((code) => (
+              <button
+                key={code}
+                onClick={() => setLang(code)}
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer ${
+                  lang === code ? 'bg-[#7C2D12] text-white' : 'text-stone-600'
+                }`}
+              >
+                {code.toUpperCase()}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="text-center mb-6">
           <div className="w-14 h-14 bg-orange-100 text-[#7C2D12] rounded-2xl flex items-center justify-center mx-auto mb-3">
             <Lock className="w-7 h-7" />
           </div>
-          <h2 className="text-lg font-bold">เข้าสู่ระบบพนักงาน</h2>
-          <p className="text-xs text-stone-500 mt-0.5">กรอกรหัส PIN 4 หลัก</p>
+          <h2 className="text-lg font-bold">{t.staffLoginTitle}</h2>
+          <p className="text-xs text-stone-500 mt-0.5">{t.enterPin} (1111 / 9999)</p>
         </div>
 
         {/* PIN Dots */}
@@ -142,7 +157,7 @@ export default function PinGate({
             disabled={loading}
             className="h-14 rounded-2xl bg-stone-50 hover:bg-stone-100 text-xs font-medium text-stone-500 transition cursor-pointer"
           >
-            ล้าง
+            {t.clear}
           </button>
           <button
             onClick={() => handleDigit('0')}

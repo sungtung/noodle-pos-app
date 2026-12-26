@@ -6,8 +6,17 @@ import PinGate from '@/components/PinGate';
 import MobileNav from '@/components/MobileNav';
 import { Order, StaffMember } from '@/lib/types';
 import { alertNewOrder, speakThaiLoud, unlockAudio } from '@/lib/sound-alert';
+import {
+  useStaffLang,
+  UI_TEXT,
+  getItemName,
+  translateOption,
+  formatTableLabel,
+} from '@/lib/i18n';
 
 function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () => void }) {
+  const [lang] = useStaffLang();
+  const t = UI_TEXT[lang];
   const [orders, setOrders] = useState<Order[]>([]);
   const [tab, setTab] = useState<'pending' | 'served'>('pending');
   const [soundOn, setSoundOn] = useState(true);
@@ -72,7 +81,7 @@ function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
   };
 
   const deleteOrder = async (id: string) => {
-    if (!confirm('ต้องการยกเลิกและลบออเดอร์นี้ใช่หรือไม่?')) return;
+    if (!confirm(t.confirmDeleteOrder)) return;
     await fetch(`/api/orders/${id}`, { method: 'DELETE' });
     fetchOrders();
   };
@@ -97,7 +106,7 @@ function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
               }`}
             >
               <Clock className="w-4 h-4" />
-              <span>กำลังทำ ({pendingOrders.length})</span>
+              <span>{t.pendingTab} ({pendingOrders.length})</span>
             </button>
             <button
               onClick={() => setTab('served')}
@@ -108,7 +117,7 @@ function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
               }`}
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>เสิร์ฟแล้ว ({servedOrders.length})</span>
+              <span>{t.servedTab} ({servedOrders.length})</span>
             </button>
           </div>
 
@@ -124,20 +133,21 @@ function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
             }`}
           >
             {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-            <span className="hidden sm:inline">{soundOn ? 'เสียงเรียกคิวเปิด' : 'ปิดเสียง'}</span>
+            <span className="hidden sm:inline">{soundOn ? t.voiceOn : t.voiceOff}</span>
           </button>
         </div>
 
         {displayList.length === 0 ? (
           <div className="bg-white rounded-3xl p-12 text-center border border-stone-200 text-stone-400">
-            {tab === 'pending' ? 'ไม่มีออเดอร์ค้างในครัว 🎉' : 'ยังไม่มีรายการที่เสิร์ฟแล้ว'}
+            {tab === 'pending' ? t.noPendingOrders : t.noServedOrders}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {displayList.map((order) => {
-              const tableLabel = String(order.table).startsWith('กลับบ้าน')
+              const voiceTableLabel = String(order.table).startsWith('กลับบ้าน')
                 ? order.table
                 : `โต๊ะ ${order.table}`;
+              const displayTableLabel = formatTableLabel(String(order.table), lang);
               return (
                 <div
                   key={order.id}
@@ -149,9 +159,9 @@ function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                     <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-stone-100">
                       <div className="flex items-center gap-2">
                         <span className="bg-[#7C2D12] text-white text-sm font-bold px-2.5 py-1 rounded-xl">
-                          คิว #{order.queue_number}
+                          {t.queue} #{order.queue_number}
                         </span>
-                        <span className="font-bold text-base text-stone-900">{tableLabel}</span>
+                        <span className="font-bold text-base text-stone-900">{displayTableLabel}</span>
                       </div>
                       <span className="text-xs text-stone-400">{order.timestamp}</span>
                     </div>
@@ -160,12 +170,12 @@ function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                       {order.items.map((it, idx) => (
                         <div key={idx} className="bg-stone-50 p-2.5 rounded-xl">
                           <div className="flex justify-between font-bold text-sm text-stone-900">
-                            <span>{it.name_th}</span>
+                            <span>{getItemName(it, lang)}</span>
                             <span className="text-[#EA580C]">x{it.qty}</span>
                           </div>
                           {it.options.length > 0 && (
                             <p className="text-xs text-stone-600 mt-1 leading-relaxed">
-                              {it.options.join(' • ')}
+                              {it.options.map((op) => translateOption(op, lang)).join(' • ')}
                             </p>
                           )}
                         </div>
@@ -180,7 +190,7 @@ function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                           onClick={() => markStatus(order, 'served')}
                           className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Check className="w-4 h-4" /> ทำเสร็จ / เสิร์ฟ
+                          <Check className="w-4 h-4" /> {t.markServed}
                         </button>
                         <button
                           onClick={() => deleteOrder(order.id)}
@@ -193,17 +203,17 @@ function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                       <>
                         <button
                           onClick={() =>
-                            speakThai(`คิวที่ ${order.queue_number} ${tableLabel} เสร็จแล้วค่ะ`)
+                            speakThai(`คิวที่ ${order.queue_number} ${voiceTableLabel} เสร็จแล้วค่ะ`)
                           }
                           className="flex-1 bg-orange-50 hover:bg-orange-100 text-[#7C2D12] font-bold py-2.5 rounded-xl text-sm flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Volume2 className="w-4 h-4" /> เรียกคิวซ้ำ
+                          <Volume2 className="w-4 h-4" /> {t.recallQueue}
                         </button>
                         <button
                           onClick={() => markStatus(order, 'pending')}
                           className="px-3 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-600 rounded-xl text-xs font-medium cursor-pointer"
                         >
-                          ย้อนกลับ
+                          {t.undo}
                         </button>
                       </>
                     )}

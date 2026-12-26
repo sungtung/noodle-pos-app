@@ -4,18 +4,17 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutGrid, ChefHat, Settings, BarChart3, UtensilsCrossed, Download, X } from 'lucide-react';
+import { StaffLang, UI_TEXT, useStaffLang } from '@/lib/i18n';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-const NAV_ITEMS = [
-  { href: '/pos', label: 'โต๊ะ / POS', icon: LayoutGrid },
-  { href: '/kitchen', label: 'จอครัว', icon: ChefHat },
-  { href: '/reports', label: 'ยอดขาย', icon: BarChart3 },
-  { href: '/manage', label: 'จัดการร้าน', icon: Settings },
-  { href: '/', label: 'หน้าลูกค้า', icon: UtensilsCrossed },
+const LANG_OPTIONS: { code: StaffLang; label: string }[] = [
+  { code: 'th', label: 'TH' },
+  { code: 'en', label: 'EN' },
+  { code: 'my', label: 'MY' },
 ];
 
 export default function MobileNav({
@@ -26,9 +25,19 @@ export default function MobileNav({
   onLogout?: () => void;
 }) {
   const pathname = usePathname();
+  const [lang, setLang] = useStaffLang();
+  const t = UI_TEXT[lang];
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isStandalone, setIsStandalone] = useState(true);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
+
+  const navItems = [
+    { href: '/pos', label: t.navPos, icon: LayoutGrid },
+    { href: '/kitchen', label: t.navKitchen, icon: ChefHat },
+    { href: '/reports', label: t.navReports, icon: BarChart3 },
+    { href: '/manage', label: t.navManage, icon: Settings },
+    { href: '/', label: t.navCustomer, icon: UtensilsCrossed },
+  ];
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -72,12 +81,12 @@ export default function MobileNav({
             <span className="text-xl">🍜</span>
             <div>
               <h1 className="font-bold text-sm sm:text-base leading-tight">NoodlePOS</h1>
-              <p className="text-[11px] text-orange-200 leading-tight">ก๋วยเตี๋ยวเรือบ้านโบราณ</p>
+              <p className="text-[11px] text-orange-200 leading-tight">{t.shopSubtitle}</p>
             </div>
           </div>
 
           <nav className="hidden md:flex items-center gap-1">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const Icon = item.icon;
               const active = pathname === item.href;
               return (
@@ -97,14 +106,27 @@ export default function MobileNav({
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <div className="flex items-center bg-black/20 rounded-full p-0.5">
+              {LANG_OPTIONS.map((opt) => (
+                <button
+                  key={opt.code}
+                  onClick={() => setLang(opt.code)}
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold cursor-pointer transition ${
+                    lang === opt.code ? 'bg-white text-[#7C2D12]' : 'text-orange-100 hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
             {!isStandalone && (
               <button
                 onClick={handleInstallClick}
                 className="flex items-center gap-1 text-xs bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold px-2.5 py-1 rounded-full cursor-pointer transition"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>ติดตั้งแอป</span>
+                <span className="hidden sm:inline">{t.installApp}</span>
               </button>
             )}
             {staffName && (
@@ -117,7 +139,7 @@ export default function MobileNav({
                     onClick={onLogout}
                     className="text-xs bg-black/20 hover:bg-black/30 px-2.5 py-1 rounded-full transition cursor-pointer"
                   >
-                    ออก
+                    {t.logout}
                   </button>
                 )}
               </>
@@ -129,7 +151,7 @@ export default function MobileNav({
       {/* Bottom Mobile Navigation Bar */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-stone-200 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] pb-[env(safe-area-inset-bottom)]">
         <div className="grid grid-cols-5 h-16">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
             return (

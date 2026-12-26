@@ -21,6 +21,14 @@ import NoodleCustomizeModal from '@/components/NoodleCustomizeModal';
 import { Category, MenuItem, Order, OrderItem, ShopInfo, StaffMember } from '@/lib/types';
 import { buildPromptPayPayload } from '@/lib/promptpay';
 import { alertNewOrder, playOrderChime, speakThaiLoud, unlockAudio } from '@/lib/sound-alert';
+import {
+  useStaffLang,
+  UI_TEXT,
+  getItemName,
+  getCategoryName,
+  translateOption,
+  formatTableLabel,
+} from '@/lib/i18n';
 
 interface TableStatus {
   table: string;
@@ -32,6 +40,8 @@ interface TableStatus {
 }
 
 function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () => void }) {
+  const [lang] = useStaffLang();
+  const t = UI_TEXT[lang];
   const [shop, setShop] = useState<ShopInfo | null>(null);
   const [tables, setTables] = useState<TableStatus[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -273,11 +283,11 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
         {/* Top Summary & Quick Actions */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="bg-white p-3.5 rounded-2xl border border-stone-200/80 shadow-xs">
-            <p className="text-xs text-stone-500">โต๊ะที่กำลังเปิด</p>
-            <p className="text-xl font-bold text-[#7C2D12] mt-0.5">{occupiedCount} โต๊ะ</p>
+            <p className="text-xs text-stone-500">{t.openTables}</p>
+            <p className="text-xl font-bold text-[#7C2D12] mt-0.5">{occupiedCount} {t.tableUnit}</p>
           </div>
           <div className="bg-white p-3.5 rounded-2xl border border-stone-200/80 shadow-xs">
-            <p className="text-xs text-stone-500">ยอดค้างชำระ</p>
+            <p className="text-xs text-stone-500">{t.unpaidTotal}</p>
             <p className="text-xl font-bold text-[#EA580C] mt-0.5">฿{totalRunningAmount.toLocaleString()}</p>
           </div>
           <button
@@ -288,7 +298,7 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
             className="bg-[#EA580C] hover:bg-[#C2410C] text-white p-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 font-bold text-sm cursor-pointer transition"
           >
             <ShoppingBag className="w-5 h-5" />
-            <span>สั่งกลับบ้าน</span>
+            <span>{t.orderTakeaway}</span>
           </button>
           <button
             onClick={() => {
@@ -308,23 +318,23 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
             <span>
               {pushEnabled
                 ? soundEnabled
-                  ? 'แจ้งเตือน + เสียงเปิดแล้ว'
-                  : 'ปิดเสียงชั่วคราว'
-                : 'เปิดแจ้งเตือนมือถือ'}
+                  ? t.alertsAndSoundOn
+                  : t.soundMuted
+                : t.enableAlerts}
             </span>
           </button>
         </div>
 
         {/* Tables Grid */}
         <div>
-          <h2 className="font-bold text-base text-stone-800 mb-3">ผังโต๊ะ & คิวกลับบ้าน</h2>
+          <h2 className="font-bold text-base text-stone-800 mb-3">{t.tableLayout}</h2>
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
-            {tables.map((t) => {
-              const occupied = t.status === 'occupied';
+            {tables.map((tb) => {
+              const occupied = tb.status === 'occupied';
               return (
                 <button
-                  key={t.table}
-                  onClick={() => setSelectedTable(t.table)}
+                  key={tb.table}
+                  onClick={() => setSelectedTable(tb.table)}
                   className={`p-3.5 rounded-2xl border-2 text-left transition cursor-pointer active:scale-[0.97] ${
                     occupied
                       ? 'bg-orange-50 border-[#EA580C] shadow-sm'
@@ -333,11 +343,11 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-sm text-stone-900">
-                      {t.isCustom ? t.table : `โต๊ะ ${t.table}`}
+                      {formatTableLabel(tb.table, lang)}
                     </span>
-                    {t.pendingCount > 0 && (
+                    {tb.pendingCount > 0 && (
                       <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                        {t.pendingCount}
+                        {tb.pendingCount}
                       </span>
                     )}
                   </div>
@@ -346,7 +356,7 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                       occupied ? 'text-[#EA580C]' : 'text-emerald-600'
                     }`}
                   >
-                    {occupied ? `฿${t.total.toLocaleString()}` : 'ว่าง'}
+                    {occupied ? `฿${tb.total.toLocaleString()}` : t.available}
                   </p>
                 </button>
               );
@@ -362,10 +372,10 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
             <div className="p-4 border-b border-stone-100 flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-lg">
-                  {selectedTable.startsWith('กลับบ้าน') ? selectedTable : `โต๊ะ ${selectedTable}`}
+                  {formatTableLabel(selectedTable, lang)}
                 </h3>
                 <p className="text-xs text-stone-500">
-                  {selectedTableOrders.length} ออเดอร์ • ยอดรวม ฿{selectedTableTotal}
+                  {selectedTableOrders.length} {t.ordersCount} • {t.totalLabel} ฿{selectedTableTotal}
                 </p>
               </div>
               <button
@@ -388,14 +398,14 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                   }}
                   className="bg-[#EA580C] hover:bg-[#C2410C] text-white py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" /> สั่งอาหารเพิ่ม
+                  <Plus className="w-4 h-4" /> {t.addOrder}
                 </button>
                 {selectedTableOrders.length > 0 && (
                   <button
                     onClick={() => setShowMove(!showMove)}
                     className="bg-stone-100 hover:bg-stone-200 text-stone-800 py-2.5 px-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <ArrowRightLeft className="w-4 h-4" /> ย้ายโต๊ะ
+                    <ArrowRightLeft className="w-4 h-4" /> {t.moveTable}
                   </button>
                 )}
               </div>
@@ -407,12 +417,12 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                     onChange={(e) => setMoveTarget(e.target.value)}
                     className="flex-1 bg-white border border-stone-300 rounded-xl px-3 py-2 text-sm"
                   >
-                    <option value="">เลือกโต๊ะปลายทาง...</option>
+                    <option value="">{t.selectTargetTable}</option>
                     {Array.from({ length: shop?.totalTables || 15 }, (_, i) => String(i + 1))
-                      .filter((t) => t !== selectedTable)
-                      .map((t) => (
-                        <option key={t} value={t}>
-                          โต๊ะ {t}
+                      .filter((tb) => tb !== selectedTable)
+                      .map((tb) => (
+                        <option key={tb} value={tb}>
+                          {formatTableLabel(tb, lang)}
                         </option>
                       ))}
                   </select>
@@ -421,36 +431,38 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                     disabled={!moveTarget || busy}
                     className="bg-[#7C2D12] text-white px-4 py-2 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-50"
                   >
-                    ย้าย
+                    {t.moveBtn}
                   </button>
                 </div>
               )}
 
               {selectedTableOrders.length === 0 ? (
-                <p className="text-center text-stone-400 py-6 text-sm">โต๊ะนี้ยังไม่มีออเดอร์</p>
+                <p className="text-center text-stone-400 py-6 text-sm">{t.noOrdersOnTable}</p>
               ) : (
                 <>
                   {selectedTableOrders.map((o) => (
                     <div key={o.id} className="bg-stone-50 p-3 rounded-2xl border border-stone-100">
                       <div className="flex justify-between text-xs mb-1.5">
                         <span className="font-bold text-[#7C2D12]">
-                          คิว #{o.queue_number} ({o.timestamp})
+                          {t.queue} #{o.queue_number} ({o.timestamp})
                         </span>
                         <span
                           className={`font-medium ${
                             o.status === 'served' ? 'text-emerald-600' : 'text-amber-600'
                           }`}
                         >
-                          {o.status === 'served' ? 'เสิร์ฟแล้ว' : 'รอทำ'}
+                          {o.status === 'served' ? t.served : t.cooking}
                         </span>
                       </div>
                       {o.items.map((it, idx) => (
                         <div key={idx} className="flex justify-between text-sm py-0.5">
                           <div>
                             <span>
-                              {it.name_th} x{it.qty}
+                              {getItemName(it, lang)} x{it.qty}
                             </span>
-                            <p className="text-[11px] text-stone-500">{it.options.join(' • ')}</p>
+                            <p className="text-[11px] text-stone-500">
+                              {it.options.map((op) => translateOption(op, lang)).join(' • ')}
+                            </p>
                           </div>
                           <span className="font-semibold">฿{it.unitPrice * it.qty}</span>
                         </div>
@@ -475,14 +487,14 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                   disabled={busy}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  <Banknote className="w-4 h-4" /> รับเงินสด (฿{selectedTableTotal})
+                  <Banknote className="w-4 h-4" /> {t.payCash} (฿{selectedTableTotal})
                 </button>
                 <button
                   onClick={() => handleCheckout('promptpay')}
                   disabled={busy}
                   className="bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  <QrCode className="w-4 h-4" /> รับโอน (฿{selectedTableTotal})
+                  <QrCode className="w-4 h-4" /> {t.payPromptPay} (฿{selectedTableTotal})
                 </button>
               </div>
             )}
@@ -495,7 +507,7 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
         <div className="fixed inset-0 z-50 bg-[#FAF8F5] flex flex-col">
           <header className="bg-[#7C2D12] text-white px-4 h-14 flex items-center justify-between shrink-0">
             <h3 className="font-bold">
-              สั่งอาหาร: {orderingTable.startsWith('กลับบ้าน') ? orderingTable : `โต๊ะ ${orderingTable}`}
+              {t.orderingFor} {formatTableLabel(orderingTable, lang)}
             </h3>
             <button
               onClick={() => {
@@ -515,7 +527,7 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                 selectedCategory === 'all' ? 'bg-[#EA580C] text-white' : 'bg-stone-100 text-stone-700'
               }`}
             >
-              ทั้งหมด
+              {t.all}
             </button>
             {categories.map((c) => (
               <button
@@ -525,7 +537,7 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                   selectedCategory === c.id ? 'bg-[#EA580C] text-white' : 'bg-stone-100 text-stone-700'
                 }`}
               >
-                {c.name_th}
+                {getCategoryName(c, lang)}
               </button>
             ))}
           </div>
@@ -541,7 +553,7 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                 >
                   <img src={item.image_url} alt={item.name_th} className="w-full aspect-[4/3] object-cover" />
                   <div className="p-2.5">
-                    <p className="font-bold text-xs line-clamp-1">{item.name_th}</p>
+                    <p className="font-bold text-xs line-clamp-1">{getItemName(item, lang)}</p>
                     <p className="text-xs font-bold text-[#EA580C] mt-0.5">฿{item.price}</p>
                   </div>
                 </button>
@@ -554,7 +566,7 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                 {cart.map((c, idx) => (
                   <div key={idx} className="flex items-center justify-between text-xs bg-stone-50 px-2.5 py-1.5 rounded-lg">
                     <span className="truncate flex-1">
-                      <b>{c.name_th}</b> x{c.qty} ({c.options.join(', ')})
+                      <b>{getItemName(c, lang)}</b> x{c.qty} ({c.options.map((op) => translateOption(op, lang)).join(', ')})
                     </span>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="font-bold">฿{c.unitPrice * c.qty}</span>
@@ -574,7 +586,7 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
                 className="w-full bg-[#7C2D12] text-white font-bold py-3 rounded-xl flex items-center justify-between px-4 cursor-pointer"
               >
                 <span className="flex items-center gap-2">
-                  <Receipt className="w-4 h-4" /> ส่งออเดอร์ ({cart.length})
+                  <Receipt className="w-4 h-4" /> {t.sendOrder} ({cart.length})
                 </span>
                 <span>฿{cart.reduce((s, i) => s + i.unitPrice * i.qty, 0)}</span>
               </button>
@@ -586,6 +598,7 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
       {customizingItem && (
         <NoodleCustomizeModal
           item={customizingItem}
+          lang={lang}
           onClose={() => setCustomizingItem(null)}
           onConfirm={(orderItem) => {
             setCart((prev) => [...prev, orderItem]);

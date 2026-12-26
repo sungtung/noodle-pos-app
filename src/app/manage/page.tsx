@@ -16,8 +16,11 @@ import {
 import PinGate from '@/components/PinGate';
 import MobileNav from '@/components/MobileNav';
 import { Category, MenuItem, ShopInfo, StaffMember } from '@/lib/types';
+import { useStaffLang, UI_TEXT, getItemName, getCategoryName, formatTableLabel } from '@/lib/i18n';
 
 function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () => void }) {
+  const [lang] = useStaffLang();
+  const t = UI_TEXT[lang];
   const [tab, setTab] = useState<'menu' | 'staff' | 'qr' | 'shop'>('menu');
   const [shop, setShop] = useState<ShopInfo>({
     name: '',
@@ -211,24 +214,24 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
         {/* Sub Tabs */}
         <div className="flex gap-2 overflow-x-auto pb-1 print:hidden">
           {[
-            { id: 'menu', label: 'เมนู & ราคา', icon: Utensils },
-            { id: 'staff', label: 'พนักงาน PIN', icon: Users },
-            { id: 'qr', label: 'QR Code โต๊ะ', icon: QrCode },
-            { id: 'shop', label: 'ตั้งค่าร้าน', icon: Store },
-          ].map((t) => {
-            const Icon = t.icon;
+            { id: 'menu', label: t.tabMenu, icon: Utensils },
+            { id: 'staff', label: t.tabStaff, icon: Users },
+            { id: 'qr', label: t.tabQr, icon: QrCode },
+            { id: 'shop', label: t.tabShop, icon: Store },
+          ].map((tb) => {
+            const Icon = tb.icon;
             return (
               <button
-                key={t.id}
-                onClick={() => setTab(t.id as typeof tab)}
+                key={tb.id}
+                onClick={() => setTab(tb.id as typeof tab)}
                 className={`px-4 py-2 rounded-2xl text-sm font-bold flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                  tab === t.id
+                  tab === tb.id
                     ? 'bg-[#7C2D12] text-white'
                     : 'bg-white text-stone-700 border border-stone-200'
                 }`}
               >
                 <Icon className="w-4 h-4" />
-                <span>{t.label}</span>
+                <span>{tb.label}</span>
               </button>
             );
           })}
@@ -241,11 +244,11 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
               onSubmit={handleAddItem}
               className="bg-white p-4 rounded-2xl border border-stone-200 space-y-3"
             >
-              <h3 className="font-bold text-sm text-stone-800">เพิ่มเมนูใหม่</h3>
+              <h3 className="font-bold text-sm text-stone-800">{t.addNewMenu}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                 <input
                   type="text"
-                  placeholder="ชื่อเมนู (ภาษาไทย)"
+                  placeholder={t.menuNamePlaceholder}
                   value={newItemName}
                   onChange={(e) => setNewItemName(e.target.value)}
                   className="px-3 py-2 rounded-xl border border-stone-200 text-sm"
@@ -253,7 +256,7 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
                 />
                 <input
                   type="number"
-                  placeholder="ราคา (บาท)"
+                  placeholder={t.pricePlaceholder}
                   value={newItemPrice}
                   onChange={(e) => setNewItemPrice(e.target.value)}
                   className="px-3 py-2 rounded-xl border border-stone-200 text-sm"
@@ -266,7 +269,7 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name_th}
+                      {getCategoryName(c, lang)}
                     </option>
                   ))}
                 </select>
@@ -274,7 +277,7 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
                   type="submit"
                   className="bg-[#EA580C] text-white font-bold py-2 px-4 rounded-xl text-sm flex items-center justify-center gap-1 cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" /> เพิ่มเมนู
+                  <Plus className="w-4 h-4" /> {t.addMenuBtn}
                 </button>
               </div>
               <label className="flex items-center gap-2 text-xs text-stone-600 cursor-pointer">
@@ -283,7 +286,7 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
                   checked={newItemIsNoodle}
                   onChange={(e) => setNewItemIsNoodle(e.target.checked)}
                 />
-                <span>ให้ลูกค้าเลือกเส้น / ขนาด / ท็อปปิ้งได้</span>
+                <span>{t.isNoodleCheck}</span>
               </label>
             </form>
 
@@ -299,7 +302,7 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
                     className="w-14 h-14 rounded-xl object-cover shrink-0"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm truncate">{item.name_th}</p>
+                    <p className="font-bold text-sm truncate">{getItemName(item, lang)}</p>
                     <p className="text-xs text-[#EA580C] font-bold">฿{item.price}</p>
                   </div>
                   <button
@@ -310,7 +313,7 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
                         : 'bg-stone-200 text-stone-500'
                     }`}
                   >
-                    {item.isAvailable !== false ? 'เปิดขาย' : 'หมด'}
+                    {item.isAvailable !== false ? t.statusAvailable : t.statusSoldOut}
                   </button>
                   <button
                     onClick={() => deleteItem(item.id)}
@@ -331,11 +334,11 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
               onSubmit={handleAddStaff}
               className="bg-white p-4 rounded-2xl border border-stone-200 space-y-3"
             >
-              <h3 className="font-bold text-sm text-stone-800">เพิ่มพนักงานใหม่</h3>
+              <h3 className="font-bold text-sm text-stone-800">{t.addNewStaff}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                 <input
                   type="text"
-                  placeholder="ชื่อพนักงาน"
+                  placeholder={t.staffNamePlaceholder}
                   value={newStaffName}
                   onChange={(e) => setNewStaffName(e.target.value)}
                   className="px-3 py-2 rounded-xl border border-stone-200 text-sm"
@@ -344,7 +347,7 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
                 <input
                   type="text"
                   maxLength={4}
-                  placeholder="PIN 4 หลัก"
+                  placeholder={t.pinPlaceholder}
                   value={newStaffPin}
                   onChange={(e) => setNewStaffPin(e.target.value.replace(/\D/g, ''))}
                   className="px-3 py-2 rounded-xl border border-stone-200 text-sm"
@@ -355,14 +358,14 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
                   onChange={(e) => setNewStaffRole(e.target.value as 'staff' | 'manager')}
                   className="px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white"
                 >
-                  <option value="staff">พนักงาน (Staff)</option>
-                  <option value="manager">ผู้จัดการ (Manager)</option>
+                  <option value="staff">{t.roleStaff}</option>
+                  <option value="manager">{t.roleManager}</option>
                 </select>
                 <button
                   type="submit"
                   className="bg-[#EA580C] text-white font-bold py-2 px-4 rounded-xl text-sm flex items-center justify-center gap-1 cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" /> เพิ่มพนักงาน
+                  <Plus className="w-4 h-4" /> {t.addStaffBtn}
                 </button>
               </div>
             </form>
@@ -377,7 +380,7 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
                     <p className="font-bold text-sm">{s.name}</p>
                     <p className="text-xs text-stone-500">
                       PIN: <span className="font-mono font-bold">{s.pin}</span> •{' '}
-                      {s.role === 'manager' ? 'ผู้จัดการ' : 'พนักงาน'}
+                      {s.role === 'manager' ? t.roleManager : t.roleStaff}
                     </p>
                   </div>
                   <button
@@ -397,7 +400,7 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
           <div className="space-y-3">
             <div className="bg-white p-3.5 rounded-2xl border border-stone-200 flex flex-col sm:flex-row sm:items-center gap-2 print:hidden">
               <label className="text-xs font-bold text-stone-700 shrink-0">
-                ลิงก์หลักของ QR (สำหรับมือถือสแกน):
+                {t.qrBaseLabel}
               </label>
               <input
                 type="text"
@@ -411,7 +414,7 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
                 onClick={() => window.print()}
                 className="bg-[#7C2D12] hover:bg-[#5C1F0C] text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
               >
-                <Printer className="w-4 h-4" /> พิมพ์การ์ด QR ทุกโต๊ะ
+                <Printer className="w-4 h-4" /> {t.printAllQr}
               </button>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 print:grid-cols-3 print:gap-4">
@@ -421,19 +424,19 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
                   className="bg-white p-3 rounded-2xl border border-stone-200 text-center space-y-2 break-inside-avoid"
                 >
                   <p className="text-[11px] text-stone-500 font-medium truncate">
-                    {shop.name || 'ร้านก๋วยเตี๋ยวเรือบ้านโบราณ'}
+                    {shop.name || t.shopSubtitle}
                   </p>
                   <p className="font-bold text-base text-[#7C2D12]">
-                    {key === 'takeaway' ? '🛍️ สั่งกลับบ้าน' : `โต๊ะ ${key}`}
+                    {key === 'takeaway' ? `🛍️ ${t.takeaway}` : formatTableLabel(key, lang)}
                   </p>
                   <img src={url} alt={`QR ${key}`} className="w-36 h-36 mx-auto" />
-                  <p className="text-[11px] text-stone-500">สแกนเพื่อสั่งอาหาร</p>
+                  <p className="text-[11px] text-stone-500">{t.scanToOrder}</p>
                   <a
                     href={url}
                     download={`table-${key}-qr.png`}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-[#EA580C] hover:underline print:hidden"
                   >
-                    <Download className="w-3.5 h-3.5" /> บันทึกรูป
+                    <Download className="w-3.5 h-3.5" /> {t.saveImage}
                   </a>
                 </div>
               ))}
@@ -447,9 +450,9 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
             onSubmit={saveShopSettings}
             className="bg-white p-4 rounded-2xl border border-stone-200 space-y-3 max-w-lg"
           >
-            <h3 className="font-bold text-base text-stone-800">ตั้งค่าร้านค้า & PromptPay</h3>
+            <h3 className="font-bold text-base text-stone-800">{t.shopSettingsTitle}</h3>
             <div>
-              <label className="text-xs font-semibold text-stone-600">ชื่อร้าน</label>
+              <label className="text-xs font-semibold text-stone-600">{t.shopNameLabel}</label>
               <input
                 type="text"
                 value={shop.name}
@@ -458,7 +461,7 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-stone-600">เบอร์ / เลข PromptPay</label>
+              <label className="text-xs font-semibold text-stone-600">{t.promptPayIdLabel}</label>
               <input
                 type="text"
                 value={shop.promptPayId}
@@ -467,7 +470,7 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-stone-600">ชื่อบัญชี PromptPay</label>
+              <label className="text-xs font-semibold text-stone-600">{t.promptPayNameLabel}</label>
               <input
                 type="text"
                 value={shop.promptPayName}
@@ -476,7 +479,7 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-stone-600">จำนวนโต๊ะในร้าน</label>
+              <label className="text-xs font-semibold text-stone-600">{t.totalTablesLabel}</label>
               <input
                 type="number"
                 min={1}
@@ -490,7 +493,7 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
               type="submit"
               className="w-full bg-[#7C2D12] text-white font-bold py-3 rounded-xl text-sm cursor-pointer"
             >
-              บันทึกการตั้งค่า
+              {t.saveSettings}
             </button>
           </form>
         )}
