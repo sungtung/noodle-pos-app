@@ -59,6 +59,11 @@ export async function GET() {
       }
     }
 
+    const nowMs = Date.now();
+    const recentAlerts = (db.paymentAlerts || []).filter(
+      (a) => nowMs - new Date(a.createdAt).getTime() < 60 * 1000
+    );
+
     return NextResponse.json({
       shop: db.shop,
       categories: db.categories,
@@ -68,6 +73,7 @@ export async function GET() {
       dailyQueueNumber: db.dailyQueueNumber,
       queueDate: db.queueDate,
       lanIp: getLanIp(),
+      paymentAlerts: recentAlerts,
     });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });

@@ -20,7 +20,7 @@ import MobileNav from '@/components/MobileNav';
 import NoodleCustomizeModal from '@/components/NoodleCustomizeModal';
 import { Category, MenuItem, Order, OrderItem, ShopInfo, StaffMember } from '@/lib/types';
 import { buildPromptPayPayload } from '@/lib/promptpay';
-import { alertNewOrder, playOrderChime, speakThaiLoud, unlockAudio } from '@/lib/sound-alert';
+import { alertNewOrder, playOrderChime, speakThaiLoud, syncAppBadge, unlockAudio } from '@/lib/sound-alert';
 import {
   useStaffLang,
   UI_TEXT,
@@ -62,6 +62,7 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState(false);
   const prevPendingIds = useRef<Set<string>>(new Set());
+  const seenPaymentAlerts = useRef<Set<string>>(new Set());
   const firstLoad = useRef(true);
 
   const fetchPos = useCallback(async () => {
@@ -76,6 +77,8 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
       setActiveOrders(orders);
 
       const pending = orders.filter((o) => o.status === 'pending');
+      syncAppBadge(pending.length);
+
       if (!firstLoad.current && soundEnabled) {
         const newOrders = pending.filter((o) => !prevPendingIds.current.has(o.id));
         if (newOrders.length > 0) {
@@ -86,6 +89,22 @@ function PosDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
           alertNewOrder(latest.queue_number, tableLabel);
         }
       }
+
+      const alerts: { id: string; message: string }[] = data.paymentAlerts || [];
+      for (const a of alerts) {
+        if (!seenPaymentAlerts.current.has(a.id)) {
+          seenPaymentAlerts.current.add(a.id);
+          if (!firstLoad.current) {
+            setToast(a.message);
+            setTimeout(() => setToast(''), 5000);
+            if (soundEnabled) {
+              playOrderChime();
+              setTimeout(() => speakThaiLoud(a.message), 550);
+            }
+          }
+        }
+      }
+
       prevPendingIds.current = new Set(pending.map((o) => o.id));
       firstLoad.current = false;
     } catch {

@@ -5,7 +5,7 @@ import { Check, Volume2, VolumeX, Clock, CheckCircle2, Trash2 } from 'lucide-rea
 import PinGate from '@/components/PinGate';
 import MobileNav from '@/components/MobileNav';
 import { Order, StaffMember } from '@/lib/types';
-import { alertNewOrder, speakThaiLoud, unlockAudio } from '@/lib/sound-alert';
+import { alertNewOrder, speakThaiLoud, syncAppBadge, unlockAudio } from '@/lib/sound-alert';
 import {
   useStaffLang,
   UI_TEXT,
@@ -39,6 +39,7 @@ function KitchenBoard({ staff, onLogout }: { staff: StaffMember; onLogout: () =>
       setOrders(list);
 
       const currentPending = list.filter((o) => o.status === 'pending');
+      syncAppBadge(currentPending.length);
       if (!firstLoad.current && soundOn) {
         const newOrders = currentPending.filter((o) => !prevPendingIds.current.has(o.id));
         if (newOrders.length > 0) {

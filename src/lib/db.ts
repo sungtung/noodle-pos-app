@@ -191,6 +191,7 @@ function normalizeDb(raw: Partial<PosDatabase> | null | undefined): PosDatabase 
     sessionStartTimes: raw.sessionStartTimes && typeof raw.sessionStartTimes === 'object' ? raw.sessionStartTimes : {},
     dailyQueueNumber: typeof raw.dailyQueueNumber === 'number' ? raw.dailyQueueNumber : 1,
     queueDate: raw.queueDate || base.queueDate,
+    paymentAlerts: Array.isArray(raw.paymentAlerts) ? raw.paymentAlerts : [],
   };
 }
 

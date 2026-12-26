@@ -101,3 +101,20 @@ export function alertNewOrder(queueNumber: number, tableLabel: string) {
     speakThaiLoud(`มีออเดอร์ใหม่ คิวที่ ${queueNumber} ${tableLabel}`);
   }, 550);
 }
+
+export function syncAppBadge(pendingCount: number) {
+  if (typeof navigator === 'undefined') return;
+  try {
+    const nav = navigator as Navigator & {
+      setAppBadge?: (contents?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
+    if (pendingCount > 0 && typeof nav.setAppBadge === 'function') {
+      nav.setAppBadge(pendingCount).catch(() => {});
+    } else if (pendingCount === 0 && typeof nav.clearAppBadge === 'function') {
+      nav.clearAppBadge().catch(() => {});
+    }
+  } catch {
+    // ignore
+  }
+}

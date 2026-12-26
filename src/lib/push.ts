@@ -75,6 +75,7 @@ export async function sendPushToAll(payload: {
   title: string;
   body: string;
   url?: string;
+  badgeCount?: number;
 }) {
   const subs = await getSubscriptionsAsync();
   if (subs.length === 0) return { sent: 0 };
@@ -86,6 +87,7 @@ export async function sendPushToAll(payload: {
     title: payload.title,
     body: payload.body,
     url: payload.url || '/pos',
+    badgeCount: typeof payload.badgeCount === 'number' ? payload.badgeCount : undefined,
   });
 
   const activeSubs: webpush.PushSubscription[] = [];

@@ -133,11 +133,13 @@ export async function POST(req: NextRequest) {
     db.activeOrders.push(newOrder);
     await writeDb(db);
 
+    const pendingCount = db.activeOrders.filter((o) => o.status === 'pending').length;
     try {
       await sendPushToAll({
         title: `🍜 ออเดอร์ใหม่ คิว #${currentQueue} (${table.startsWith('กลับบ้าน') ? table : `โต๊ะ ${table}`})`,
         body: `${items.map((i) => `${i.name_th} x${i.qty}`).join(', ')} — ฿${newOrder.total}`,
         url: '/kitchen',
+        badgeCount: pendingCount,
       });
     } catch {
       // ignore push errors

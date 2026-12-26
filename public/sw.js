@@ -15,6 +15,7 @@ self.addEventListener('push', (event) => {
     title: '🍜 แจ้งเตือนใหม่ NoodlePOS',
     body: 'มีออเดอร์ใหม่หรือการชำระเงินเข้ามา',
     url: '/pos',
+    badgeCount: undefined,
   };
   try {
     if (event.data) {
@@ -24,17 +25,38 @@ self.addEventListener('push', (event) => {
     // ignore
   }
 
+  const updateBadge = async () => {
+    try {
+      if (self.navigator && typeof self.navigator.setAppBadge === 'function') {
+        if (typeof data.badgeCount === 'number') {
+          if (data.badgeCount > 0) {
+            await self.navigator.setAppBadge(data.badgeCount);
+          } else if (typeof self.navigator.clearAppBadge === 'function') {
+            await self.navigator.clearAppBadge();
+          }
+        } else {
+          await self.navigator.setAppBadge();
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      vibrate: [300, 100, 300, 100, 300],
-      renotify: true,
-      requireInteraction: true,
-      tag: 'noodle-pos-order',
-      data: { url: data.url || '/pos' },
-    })
+    Promise.all([
+      updateBadge(),
+      self.registration.showNotification(data.title, {
+        body: data.body,
+        icon: '/icon-192.png',
+        badge: '/icon-192.png',
+        vibrate: [300, 100, 300, 100, 300],
+        renotify: true,
+        requireInteraction: true,
+        tag: 'noodle-pos-order',
+        data: { url: data.url || '/pos' },
+      }),
+    ])
   );
 });
 

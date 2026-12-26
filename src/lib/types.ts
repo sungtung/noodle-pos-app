@@ -71,6 +71,12 @@ export interface StaffMember {
   isActive: boolean;
 }
 
+export interface PaymentAlert {
+  id: string;
+  message: string;
+  createdAt: string;
+}
+
 export interface PosDatabase {
   shop: ShopInfo;
   categories: Category[];
@@ -82,4 +88,5 @@ export interface PosDatabase {
   sessionStartTimes: Record<string, string>;
   dailyQueueNumber: number;
   queueDate: string;
+  paymentAlerts?: PaymentAlert[];
 }

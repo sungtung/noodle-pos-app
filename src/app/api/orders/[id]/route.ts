@@ -26,11 +26,13 @@ export async function PATCH(
       const tableLabel = String(order.table).startsWith('กลับบ้าน')
         ? String(order.table)
         : `โต๊ะ ${order.table}`;
+      const pendingCount = db.activeOrders.filter((o) => o.status === 'pending').length;
       try {
         await sendPushToAll({
           title: `✅ อาหารเสร็จแล้ว คิว #${order.queue_number} (${tableLabel})`,
           body: order.items.map((i) => `${i.name_th} x${i.qty}`).join(', '),
           url: '/pos',
+          badgeCount: pendingCount,
         });
       } catch {
         // ignore push errors

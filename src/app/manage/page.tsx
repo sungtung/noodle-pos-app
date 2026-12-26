@@ -446,56 +446,107 @@ function ManageDashboard({ staff, onLogout }: { staff: StaffMember; onLogout: ()
 
         {/* SHOP SETTINGS TAB */}
         {tab === 'shop' && (
-          <form
-            onSubmit={saveShopSettings}
-            className="bg-white p-4 rounded-2xl border border-stone-200 space-y-3 max-w-lg"
-          >
-            <h3 className="font-bold text-base text-stone-800">{t.shopSettingsTitle}</h3>
-            <div>
-              <label className="text-xs font-semibold text-stone-600">{t.shopNameLabel}</label>
-              <input
-                type="text"
-                value={shop.name}
-                onChange={(e) => setShop({ ...shop, name: e.target.value })}
-                className="w-full mt-1 px-3 py-2 rounded-xl border border-stone-200 text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-stone-600">{t.promptPayIdLabel}</label>
-              <input
-                type="text"
-                value={shop.promptPayId}
-                onChange={(e) => setShop({ ...shop, promptPayId: e.target.value })}
-                className="w-full mt-1 px-3 py-2 rounded-xl border border-stone-200 text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-stone-600">{t.promptPayNameLabel}</label>
-              <input
-                type="text"
-                value={shop.promptPayName}
-                onChange={(e) => setShop({ ...shop, promptPayName: e.target.value })}
-                className="w-full mt-1 px-3 py-2 rounded-xl border border-stone-200 text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-stone-600">{t.totalTablesLabel}</label>
-              <input
-                type="number"
-                min={1}
-                max={100}
-                value={shop.totalTables}
-                onChange={(e) => setShop({ ...shop, totalTables: Number(e.target.value) || 15 })}
-                className="w-full mt-1 px-3 py-2 rounded-xl border border-stone-200 text-sm"
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full bg-[#7C2D12] text-white font-bold py-3 rounded-xl text-sm cursor-pointer"
+          <div className="space-y-4 max-w-lg">
+            <form
+              onSubmit={saveShopSettings}
+              className="bg-white p-4 rounded-2xl border border-stone-200 space-y-3"
             >
-              {t.saveSettings}
-            </button>
-          </form>
+              <h3 className="font-bold text-base text-stone-800">{t.shopSettingsTitle}</h3>
+              <div>
+                <label className="text-xs font-semibold text-stone-600">{t.shopNameLabel}</label>
+                <input
+                  type="text"
+                  value={shop.name}
+                  onChange={(e) => setShop({ ...shop, name: e.target.value })}
+                  className="w-full mt-1 px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-stone-600">{t.promptPayIdLabel}</label>
+                <input
+                  type="text"
+                  value={shop.promptPayId}
+                  onChange={(e) => setShop({ ...shop, promptPayId: e.target.value })}
+                  className="w-full mt-1 px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-stone-600">{t.promptPayNameLabel}</label>
+                <input
+                  type="text"
+                  value={shop.promptPayName}
+                  onChange={(e) => setShop({ ...shop, promptPayName: e.target.value })}
+                  className="w-full mt-1 px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-stone-600">{t.totalTablesLabel}</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={shop.totalTables}
+                  onChange={(e) => setShop({ ...shop, totalTables: Number(e.target.value) || 15 })}
+                  className="w-full mt-1 px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full bg-[#7C2D12] text-white font-bold py-3 rounded-xl text-sm cursor-pointer"
+              >
+                {t.saveSettings}
+              </button>
+            </form>
+
+            {/* MacroDroid Auto-Pay Setup Card */}
+            <div className="bg-white p-4 rounded-2xl border border-stone-200 space-y-3">
+              <h3 className="font-bold text-base text-stone-800">
+                ⚡ รับแจ้งเตือนเงินเข้าอัตโนมัติ (MacroDroid Android)
+              </h3>
+              <p className="text-xs text-stone-600 leading-relaxed">
+                ไม่ต้องเปิดคอมทิ้งไว้! ใช้มือถือ Android ที่รับแจ้งเตือนเงินเข้าจาก LINE / แอปธนาคาร ส่งยอดเข้ามาปิดบิลและพูดแจ้งเตือนอัตโนมัติ:
+              </p>
+              <ol className="text-xs text-stone-700 space-y-1 list-decimal list-inside bg-orange-50 p-3 rounded-xl border border-orange-100">
+                <li>ติดตั้งแอป <b>MacroDroid</b> จาก Google Play Store (ฟรี)</li>
+                <li>กดปุ่ม <b>ดาวน์โหลดไฟล์ตั้งค่า (.macro)</b> ด้านล่าง แล้วเปิดไฟล์ด้วย MacroDroid</li>
+                <li>กดอนุญาตสิทธิ์ <b>Notification Access</b> และตั้งแบตเตอรี่เป็น <b>ไม่จำกัด</b></li>
+              </ol>
+              <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-200">
+                <p className="text-[11px] text-stone-500 mb-1">Webhook URL (สำหรับตั้งค่าเอง):</p>
+                <code className="text-[11px] font-mono text-[#7C2D12] break-all">
+                  {typeof window !== 'undefined'
+                    ? `${window.location.origin}/api/payment-webhook`
+                    : '/api/payment-webhook'}
+                </code>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <a
+                  href="/api/macrodroid"
+                  download="NoodlePOS_AutoPay.macro"
+                  className="bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5"
+                >
+                  <Download className="w-4 h-4" /> ดาวน์โหลดไฟล์ .macro
+                </a>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const amt = prompt('ใส่ยอดเงินทดสอบ (บาท):', '45');
+                    if (!amt) return;
+                    const res = await fetch('/api/payment-webhook', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ title: 'LINE', text: `เงินเข้า ${amt} บาท` }),
+                    });
+                    const data = await res.json();
+                    showToast(data.message || 'ส่งทดสอบแล้ว');
+                  }}
+                  className="bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold py-2.5 px-3 rounded-xl text-xs cursor-pointer"
+                >
+                  🔔 ทดสอบยิงยอดโอนเข้า
+                </button>
+              </div>
+            </div>
+          </div>
         )}
       </main>
     </div>
